@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace AC_Controller;
@@ -16,28 +17,32 @@ public sealed class TemperatureDial : FrameworkElement
     private const int Minimum = 16;
     private const int Maximum = 30;
     private static readonly Point Center = new(130, 105);
-    private static readonly Brush TextInk = MakeBrush(0x13, 0x2D, 0x3A);
-    private static readonly Brush SecondaryInk = MakeBrush(0x46, 0x60, 0x67);
-    private static readonly Brush TrackInk = MakeBrush(0xDC, 0xE5, 0xE5);
-    private static readonly Brush TickInk = MakeBrush(0x88, 0x9C, 0x9C);
-    private static readonly Brush AccentInk = MakeBrush(0x00, 0x84, 0x75);
     private static readonly FontFamily Family = new("Segoe UI Variable Display, Segoe UI");
     private static readonly Geometry Track = MakeArc(1);
     private int? _celsius;
     private bool _powered;
+    private int? _mode;
+    private int? _preview;
+
+    public event Action<int>? TemperatureRequested;
 
     public TemperatureDial()
     {
         Focusable = false;
-        IsHitTestVisible = false;
+        IsEnabledChanged += (_, _) =>
+        {
+            if (!IsEnabled && IsMouseCaptured) ReleaseMouseCapture();
+            InvalidateVisual();
+        };
         AutomationProperties.SetName(this, "Temperatura indisponível. Sem conexão.");
         AutomationProperties.SetLiveSetting(this, AutomationLiveSetting.Polite);
     }
 
-    public void SetReading(int? celsius, bool powered)
+    public void SetReading(int? celsius, bool powered, int? mode = null)
     {
         VerifyAccess();
-        if (_celsius == celsius && _powered == powered) return;
+        if (_celsius == celsius && _powered == powered && _mode == mode) return;
+        _mode = mode;
         _celsius = celsius;
         _powered = powered;
         var name = celsius is null ? "Temperatura indisponível. Sem conexão."
@@ -54,6 +59,67 @@ public sealed class TemperatureDial : FrameworkElement
     internal static double GetProgress(int celsius) =>
         (Math.Clamp(celsius, Minimum, Maximum) - Minimum) / (double)(Maximum - Minimum);
 
+    // Pointer coordinates are mapped back to the same design space used to draw the arc.
+    internal static int? TemperatureAt(Point point, Size size, bool dragging)
+    {
+        var scale = Math.Min(size.Width / DesignWidth, size.Height / DesignHeight);
+        if (scale <= 0) return null;
+        var x = (point.X - size.Width / 2) / scale + DesignWidth / 2 - Center.X;
+        var y = (point.Y - size.Height / 2) / scale + DesignHeight / 2 - Center.Y;
+        var distance = Math.Sqrt(x * x + y * y);
+        // Allow some drift while dragging, but cancel a release far away from the scale.
+        if (Math.Abs(distance - Radius) > (dragging ? 50 : 22)) return null;
+
+        var angle = (Math.Atan2(y, x) * 180 / Math.PI - StartAngle + 360) % 360;
+        if (angle > SweepAngle)
+        {
+            var tolerance = dragging ? 20 : 10;
+            if (angle <= SweepAngle + tolerance) return Maximum;
+            if (angle >= 360 - tolerance) return Minimum;
+            return null;
+        }
+        return Minimum + (int)Math.Round(angle / SweepAngle * (Maximum - Minimum));
+    }
+
+    protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+    {
+        base.OnMouseLeftButtonDown(e);
+        if (!_powered || !_celsius.HasValue || TemperatureAt(e.GetPosition(this), RenderSize, false) is not int value)
+            return;
+        if (!CaptureMouse()) return;
+        _preview = value;
+        InvalidateVisual();
+        e.Handled = true;
+    }
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        var value = TemperatureAt(e.GetPosition(this), RenderSize, IsMouseCaptured);
+        Cursor = value.HasValue && _powered ? Cursors.Hand : null;
+        if (!IsMouseCaptured || value == _preview) return;
+        _preview = value;
+        InvalidateVisual();
+    }
+
+    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
+    {
+        base.OnMouseLeftButtonUp(e);
+        if (!IsMouseCaptured) return;
+        var value = TemperatureAt(e.GetPosition(this), RenderSize, true);
+        ReleaseMouseCapture();
+        e.Handled = true;
+        if (IsEnabled && _powered && value.HasValue && value != _celsius)
+            TemperatureRequested?.Invoke(value.Value);
+    }
+
+    protected override void OnLostMouseCapture(MouseEventArgs e)
+    {
+        base.OnLostMouseCapture(e);
+        _preview = null;
+        InvalidateVisual();
+    }
+
     protected override AutomationPeer OnCreateAutomationPeer() => new DialPeer(this);
 
     protected override Size MeasureOverride(Size availableSize) =>
@@ -68,12 +134,17 @@ public sealed class TemperatureDial : FrameworkElement
         var top = (RenderSize.Height - DesignHeight * scale) / 2;
         drawing.PushTransform(new MatrixTransform(scale, 0, 0, scale, left, top));
 
+        drawing.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, DesignWidth, DesignHeight));
         var highContrast = SystemParameters.HighContrast;
-        var ink = highContrast ? SystemColors.WindowTextBrush : TextInk;
-        var secondary = highContrast ? ink : SecondaryInk;
-        var track = highContrast ? SystemColors.GrayTextBrush : TrackInk;
-        var tick = highContrast ? ink : TickInk;
-        var accent = highContrast ? SystemColors.HighlightBrush : AccentInk;
+        Brush ColorFor(string key, Brush fallback) =>
+            highContrast ? fallback : TryFindResource(key) as Brush ?? fallback;
+        var ink = ColorFor("Ink", SystemColors.WindowTextBrush);
+        var secondary = ColorFor("SecondaryInk", ink);
+        var track = ColorFor("Track", SystemColors.GrayTextBrush);
+        var tick = ColorFor("Tick", ink);
+        var accent = ColorFor("Accent", SystemColors.HighlightBrush);
+        var tip = _mode switch { 1 => ColorFor("Cool", accent), 4 => ColorFor("Warm", accent), _ => accent };
+        var reading = _preview ?? _celsius;
         var active = _powered && _celsius.HasValue;
         drawing.DrawGeometry(null, MakeArcPen(track), Track);
         var tickPen = new Pen(tick, 1.3);
@@ -86,16 +157,20 @@ public sealed class TemperatureDial : FrameworkElement
         }
         if (active)
         {
-            var progress = GetProgress(_celsius!.Value);
-            if (progress > 0) drawing.DrawGeometry(null, MakeArcPen(accent), MakeArc(progress));
+            var progress = GetProgress(reading!.Value);
+            var fill = accent;
+            if (accent != tip && accent is SolidColorBrush start && tip is SolidColorBrush end)
+                fill = new LinearGradientBrush(start.Color, end.Color, 0);
+            if (progress > 0) drawing.DrawGeometry(null, MakeArcPen(fill), MakeArc(progress));
             var knob = OnCircle(progress, Radius);
-            drawing.DrawEllipse(accent, null, knob, 7, 7);
-            drawing.DrawEllipse(highContrast ? SystemColors.WindowBrush : Brushes.White, null, knob, 2.8, 2.8);
+            drawing.DrawEllipse(tip, null, knob, IsMouseCaptured ? 10 : 8, IsMouseCaptured ? 10 : 8);
+            drawing.DrawEllipse(ColorFor("Surface", SystemColors.WindowBrush), null, knob, 4, 4);
         }
 
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-        DrawValue(drawing, active ? _celsius : null, ink, dpi);
-        var status = active ? "Temperatura definida" : _celsius.HasValue ? "Aparelho desligado" : "Sem conexão";
+        DrawValue(drawing, active ? reading : null, ink, dpi);
+        var status = _preview.HasValue ? "Solte para ajustar" : active ? "Temperatura alvo"
+            : _celsius.HasValue ? "Aparelho desligado" : "Sem conexão";
         DrawCentered(drawing, Format(status, 13, FontWeights.Medium, secondary, dpi), Center.X, 125);
         DrawCentered(drawing, Format("16°", 12, FontWeights.SemiBold, secondary, dpi), OnCircle(0, Radius).X, 162);
         DrawCentered(drawing, Format("30°", 12, FontWeights.SemiBold, secondary, dpi), OnCircle(1, Radius).X, 162);
@@ -154,13 +229,6 @@ public sealed class TemperatureDial : FrameworkElement
         StartLineCap = PenLineCap.Round,
         EndLineCap = PenLineCap.Round
     };
-
-    private static Brush MakeBrush(byte red, byte green, byte blue)
-    {
-        var brush = new SolidColorBrush(Color.FromRgb(red, green, blue));
-        brush.Freeze();
-        return brush;
-    }
 
     private sealed class DialPeer(TemperatureDial dial) : FrameworkElementAutomationPeer(dial)
     {

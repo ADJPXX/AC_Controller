@@ -10,10 +10,11 @@ public sealed partial class DeviceSelectionWindow : Window
 {
     public GreeDeviceInfo? SelectedDevice { get; private set; }
 
-    public DeviceSelectionWindow(IReadOnlyList<GreeDeviceInfo> devices)
+    public DeviceSelectionWindow(IReadOnlyList<GreeDeviceInfo> devices, bool darkMode = true)
     {
         ArgumentNullException.ThrowIfNull(devices);
         InitializeComponent();
+        ThemePalette.Apply(this, darkMode);
 
         DeviceList.ItemsSource = devices.Select(device => new DeviceRow(device)).ToArray();
         DeviceList.SelectedIndex = devices.Count > 0 ? 0 : -1;

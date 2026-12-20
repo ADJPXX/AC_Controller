@@ -6,12 +6,85 @@ using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using AC_Controller.Models;
+using AC_Controller.Services;
 
 namespace AC_Controller.Tests;
 
 [Collection(nameof(DeviceDialogCollection))]
 public sealed class ControlWindowTests
 {
+    [Fact]
+    public Task ThemeChangesFromEitherTabTrackTheSavedChoiceWithoutSendingCommands() => WithWindow((window, calls) =>
+    {
+        window.Show();
+        Layout(window);
+        var light = window.TempCard.Background;
+        Assert.True(window.Settings.LightChoice.IsChecked);
+        Assert.Equal("Ativar modo escuro", AutomationProperties.GetName(window.ThemeButton));
+        Assert.Empty(calls.Themes);
+
+        Click(window.ThemeButton);
+        Layout(window);
+        Assert.NotEqual(light.ToString(), window.TempCard.Background.ToString());
+        Assert.Equal("Ativar modo claro", AutomationProperties.GetName(window.ThemeButton));
+        window.SettingsTab.IsSelected = true;
+        Layout(window);
+        Assert.True(window.Settings.DarkChoice.IsChecked);
+        var choice = new RadioButtonAutomationPeer(window.Settings.LightChoice);
+        ((ISelectionItemProvider)choice.GetPattern(PatternInterface.SelectionItem)).Select();
+        window.Render(Online());
+        Layout(window);
+        Assert.True(window.SettingsTab.IsSelected);
+        Assert.True(window.Settings.LightChoice.IsChecked);
+        Assert.Equal("Ativar modo escuro", AutomationProperties.GetName(window.ThemeButton));
+        window.PanelTab.IsSelected = true;
+        Layout(window);
+        Assert.Equal(light.ToString(), window.TempCard.Background.ToString());
+        Assert.Equal(new[] { true, false }, calls.Themes);
+        Assert.Empty(calls.Commands);
+    }, darkMode: false);
+
+    [Fact]
+    public Task ThemeWriteFailureIsVisibleUntilASuccessfulChange() => WithWindow((window, calls) =>
+    {
+        calls.CanSave = false;
+        Click(window.ThemeButton);
+        Assert.True(window.Settings.LightChoice.IsChecked);
+        Assert.Equal(Visibility.Visible, window.ThemeWarning.Visibility);
+        calls.CanSave = true;
+        Click(window.ThemeButton);
+        Assert.Equal(Visibility.Collapsed, window.ThemeWarning.Visibility);
+        Assert.Equal(new[] { false, true }, calls.Themes);
+    });
+
+    [Fact]
+    public Task SettingsWorkOfflineAtMinimumWidthAndRecoverFromFileErrors() => WithWindow((window, calls) =>
+    {
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        window.Render(Offline(searching: true));
+        window.SettingsTab.IsSelected = true;
+        window.Show();
+        Layout(window);
+        var settings = window.Settings;
+        Assert.True(window.ThemeButton.IsVisible && window.PanelTab.IsVisible && window.SettingsTab.IsVisible);
+        Assert.True(settings.SettingsScroller.ScrollableHeight > 0);
+        Assert.Equal(0, settings.SettingsScroller.ScrollableWidth);
+        var files = new List<LocalFile>();
+        settings.OpenFile = file =>
+        {
+            files.Add(file);
+            if (file == LocalFile.Log) throw new UnauthorizedAccessException("Acesso negado.");
+        };
+        Click(settings.OpenLogButton);
+        Assert.True(settings.FileWarning.IsVisible);
+        Assert.Contains("ac-controller.log", settings.FileError.Text);
+        Click(settings.OpenSettingsButton);
+        Assert.False(settings.FileWarning.IsVisible);
+        Assert.Equal(new[] { LocalFile.Log, LocalFile.Settings }, files);
+        Assert.Empty(calls.Commands);
+    });
+
     [Fact]
     public Task PowerAndTemperatureButtonsSendTheirDisplayedAction() => WithWindow((window, calls) =>
     {
@@ -84,6 +157,7 @@ public sealed class ControlWindowTests
         {
             window.Render(state);
             Assert.All(window.Modes.Children.OfType<RadioButton>(), button => Assert.False(button.IsEnabled));
+            Assert.False(window.Dial.IsEnabled);
             Assert.False(window.FanField.IsEnabled);
             Assert.False(window.SwingField.IsEnabled);
             Assert.Throws<ElementNotEnabledException>(() => Click(window.LowerButton));
@@ -251,11 +325,13 @@ public sealed class ControlWindowTests
     private sealed class CallLog
     {
         public List<PanelAction> Commands { get; } = [];
+        public List<bool> Themes { get; } = [];
+        public bool CanSave { get; set; } = true;
         public int Selections { get; set; }
         public int Retries { get; set; }
     }
 
-    private static Task WithWindow(Action<ControlWindow, CallLog> check)
+    private static Task WithWindow(Action<ControlWindow, CallLog> check, bool darkMode = true)
     {
         var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread = new Thread(() =>
@@ -267,7 +343,11 @@ public sealed class ControlWindowTests
                 {
                     calls.Commands.Add(action);
                     return Task.CompletedTask;
-                }, () => calls.Selections++, () => calls.Retries++)
+                }, () => calls.Selections++, () => calls.Retries++, darkMode, dark =>
+                {
+                    calls.Themes.Add(dark);
+                    return calls.CanSave;
+                })
                 {
                     ShowInTaskbar = false, ShowActivated = false, Opacity = 0
                 };

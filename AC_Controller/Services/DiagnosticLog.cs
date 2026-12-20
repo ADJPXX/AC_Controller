@@ -10,6 +10,8 @@ internal static class DiagnosticLog
     private const int FileLimit = 1024 * 1024;
     private static readonly object Gate = new();
 
+    internal static string GetPath(string directory) => Path.Combine(directory, "ac-controller.log");
+
     public static void Write(string context, Exception error) =>
         Write(ConfigService.DataDirectory, context, error);
 
@@ -32,7 +34,7 @@ internal static class DiagnosticLog
             lock (Gate)
             {
                 Directory.CreateDirectory(directory);
-                var path = Path.Combine(directory, "ac-controller.log");
+                var path = GetPath(directory);
                 var current = new FileInfo(path);
                 if (current.Exists && current.Length + bytes.Length > FileLimit)
                     File.Move(path, path + ".1", overwrite: true);

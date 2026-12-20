@@ -12,6 +12,8 @@ public partial class ControlWindow : Window
     private readonly Func<PanelAction, Task> _execute;
     private readonly Action _choose;
     private readonly Action _reconnect;
+    private readonly Func<bool, bool>? _saveTheme;
+    private bool _darkMode;
     private readonly Dictionary<int, RadioButton> _modeButtons = [];
     private PanelState _state = new(null, null, null, string.Empty, true, false);
     private bool _rendering;
@@ -31,12 +33,16 @@ public partial class ControlWindow : Window
         new(3, "Posição 2"), new(4, "Posição 3"), new(5, "Posição 4"), new(6, "Posição 5")
     ];
 
-    internal ControlWindow(Func<PanelAction, Task> execute, Action chooseDevice, Action reconnect)
+    internal ControlWindow(Func<PanelAction, Task> execute, Action chooseDevice, Action reconnect,
+        bool darkMode = true, Func<bool, bool>? saveTheme = null)
     {
         _execute = execute;
         _choose = chooseDevice;
         _reconnect = reconnect;
+        _saveTheme = saveTheme;
         InitializeComponent();
+        ApplyTheme(darkMode);
+        Settings.ThemeSelected += ChangeTheme;
         FanField.ItemsSource = FanOptions;
         SwingField.ItemsSource = SwingOptions;
         AddMode(0, "Auto", "M4,10 A8,8 0 0 1 18,6 L20,8 M20,3 V8 H15 M20,14 A8,8 0 0 1 6,18 L4,16 M4,21 V16 H9");
@@ -44,11 +50,32 @@ public partial class ControlWindow : Window
         AddMode(2, "Seco", "M12,2 C10,6 5,11 5,15 A7,7 0 0 0 19,15 C19,11 14,6 12,2 Z M8,15 Q8,18 11,19");
         AddMode(3, "Ventilar", "M2,8 H12 C17,8 17,2 13,2 C11,2 10,3 10,4 M2,12 H19 C24,12 24,6 21,6 M4,16 H14 C19,16 19,22 15,22");
         AddMode(4, "Quente", "M17,12 A5,5 0 1 1 7,12 A5,5 0 1 1 17,12 M12,1 V4 M12,20 V23 M1,12 H4 M20,12 H23 M4,4 L6,6 M18,18 L20,20 M4,20 L6,18 M18,6 L20,4");
-        Scroller.SizeChanged += (_, e) => UpdateLayoutForWidth(e.NewSize.Width);
+        Tabs.SizeChanged += (_, e) => UpdateLayoutForSize(e.NewSize.Width, e.NewSize.Height);
         Width = Math.Min(Width, SystemParameters.WorkArea.Width);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height);
-        UpdateLayoutForWidth(Width);
+        UpdateLayoutForSize(Width, Height);
         Render(_state);
+    }
+
+    private void ThemeClick(object sender, RoutedEventArgs e) => ChangeTheme(!_darkMode);
+
+    private void ChangeTheme(bool darkMode)
+    {
+        if (_darkMode == darkMode) return;
+        ApplyTheme(darkMode);
+        ThemeWarning.Visibility = _saveTheme?.Invoke(darkMode) == false ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ApplyTheme(bool darkMode)
+    {
+        _darkMode = darkMode;
+        ThemePalette.Apply(this, darkMode);
+        Dial.InvalidateVisual();
+        Settings.SelectTheme(darkMode);
+        ThemeIcon.Data = (Geometry)FindResource(darkMode ? "Sun" : "Moon");
+        var action = darkMode ? "Ativar modo claro" : "Ativar modo escuro";
+        ThemeButton.ToolTip = action;
+        AutomationProperties.SetName(ThemeButton, action);
     }
 
     private void AddMode(int value, string label, string geometry)
@@ -66,12 +93,12 @@ public partial class ControlWindow : Window
         });
         var content = new StackPanel();
         content.Children.Add(icon);
-        content.Children.Add(new TextBlock { Text = label, FontSize = 12, Margin = new Thickness(0, 4, 0, 0),
+        content.Children.Add(new TextBlock { Text = label, FontSize = 12, Margin = new Thickness(0, 7, 0, 0),
             HorizontalAlignment = HorizontalAlignment.Center });
         var button = new RadioButton
         {
             GroupName = "ClimateMode", Style = (Style)FindResource("ModeChoice"), Content = content,
-            Margin = new Thickness(2, 0, 2, 0)
+            Margin = new Thickness(3, 0, 3, 0), ToolTip = $"Modo {label}"
         };
         AutomationProperties.SetName(button, $"Modo {label}");
         button.Checked += async (_, _) =>
@@ -83,32 +110,42 @@ public partial class ControlWindow : Window
         Modes.Children.Add(button);
     }
 
-    private void UpdateLayoutForWidth(double width)
+    private void UpdateLayoutForSize(double width, double height)
     {
         var stacked = width < 790;
         var narrow = width < 550;
+        var compact = !stacked && height < 690;
         var inset = narrow ? 14 : 28;
         Header.Margin = new Thickness(inset, 0, inset, 0);
-        ContentArea.Margin = new Thickness(inset, narrow ? 14 : 22, inset, 16);
-        Header.Height = narrow ? 56 : 64;
+        Header.Height = narrow ? 56 : compact ? 60 : 70;
+        Tabs.Padding = new Thickness(0, stacked ? Header.Height : 0, 0, 0);
+        PanelTab.Height = SettingsTab.Height = stacked ? 44 : Header.Height;
         ChooseLabel.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
         ChooseButton.Padding = new Thickness(narrow ? 9 : 14, 8, narrow ? 9 : 14, 8);
-        Brand.FontSize = narrow ? 17 : 21;
-        Hero.Height = narrow ? 172 : 196;
-        ShadeMiddle.Offset = narrow ? .55 : .32;
-        ShadeEdge.Offset = narrow ? .83 : .59;
-        DeviceTitle.FontSize = narrow ? 28 : 36;
-        HeroText.Margin = new Thickness(narrow ? 16 : 26, 10, narrow ? 16 : 26, 10);
+        Brand.FontSize = narrow ? 17 : 20;
+
+        ContentArea.Margin = new Thickness(inset, narrow || compact ? 14 : 24, inset, compact ? 10 : 16);
+        Hero.Height = narrow ? 190 : compact ? 172 : 208;
+        ShadeMiddle.Offset = narrow ? .70 : stacked ? .48 : .32;
+        ShadeEdge.Offset = narrow ? 1 : stacked ? .8 : .63;
+        DeviceTitle.FontSize = narrow ? 26 : stacked ? 29 : compact ? 32 : 36;
+        DeviceDetail.FontSize = narrow ? 13 : 14;
+        HeroText.Margin = new Thickness(narrow ? 16 : 28, 8, narrow ? 16 : 28, 8);
         var heroWidth = Math.Min(width - inset * 2, ContentArea.MaxWidth);
-        HeroText.MaxWidth = Math.Max(170, heroWidth * (narrow ? .69 : .48));
-        TempColumn.Width = new GridLength(stacked ? 1 : 36, GridUnitType.Star);
-        ControlGap.Width = new GridLength(stacked ? 0 : 16);
-        OptionsColumn.Width = stacked ? new GridLength(0) : new GridLength(64, GridUnitType.Star);
+        HeroText.MaxWidth = Math.Max(184, heroWidth * (narrow ? .68 : stacked ? .52 : .47));
+        Controls.Margin = new Thickness(0, compact || narrow ? 12 : 18, 0, 0);
+        TempColumn.Width = new GridLength(stacked ? 1 : 37, GridUnitType.Star);
+        ControlGap.Width = new GridLength(stacked ? 0 : 18);
+        OptionsColumn.Width = stacked ? new GridLength(0) : new GridLength(63, GridUnitType.Star);
         Grid.SetColumn(OptionsCard, stacked ? 0 : 2);
         Grid.SetRow(OptionsCard, stacked ? 1 : 0);
         OptionsCard.Margin = new Thickness(0, stacked ? 12 : 0, 0, 0);
-        TempCard.Padding = OptionsCard.Padding = narrow ? new Thickness(14, 15, 14, 15) : new Thickness(22, 18, 22, 18);
-        FanField.Width = SwingField.Width = narrow ? 132 : 156;
+        TempCard.Padding = OptionsCard.Padding = narrow ? new Thickness(12, 15, 12, 15) : new Thickness(22, 20, 22, 20);
+        Dial.Height = narrow ? 175 : compact ? 184 : 201;
+        FanField.Width = SwingField.Width = narrow ? 156 : 186;
+        FanField.FontSize = SwingField.FontSize = narrow ? 12 : 14;
+        foreach (var button in _modeButtons.Values)
+            button.Margin = new Thickness(narrow ? 1 : 3, 0, narrow ? 1 : 3, 0);
     }
 
     internal void Render(PanelState state)
@@ -123,20 +160,22 @@ public partial class ControlWindow : Window
         _rendering = true;
         try
         {
-            ConnectionLabel.Text = connected ? "Conectado" : state.Searching ? "Buscando" : "Sem conexão";
-            ConnectionPill.Background = connected ? (Brush)FindResource("Mint") : Brushes.WhiteSmoke;
-            ConnectionLabel.Foreground = connected ? (Brush)FindResource("Teal") : (Brush)FindResource("SecondaryInk");
+            var searching = !connected && state.Searching;
+            ConnectionLabel.Text = connected ? "Conectado" : searching ? "Rede local" : "Sem conexão";
+            ConnectionLabel.Foreground = connected ? Brushes.Aquamarine : state.Searching ? Brushes.LightCyan : Brushes.Moccasin;
             StatusDot.Fill = ConnectionLabel.Foreground;
-            HeroKicker.Text = connected ? "APARELHO SELECIONADO" : "REDE LOCAL";
             DeviceTitle.Text = !string.IsNullOrWhiteSpace(state.DeviceName) ? state.DeviceName : "Ar-condicionado";
             DeviceTitle.ToolTip = DeviceTitle.Text;
             DeviceDetail.Text = connected
                 ? string.Join("  ·  ", new[] { powered ? "Ligado" : "Desligado", state.DeviceAddress }
                     .Where(value => !string.IsNullOrWhiteSpace(value)))
                 : state.Searching && !string.IsNullOrWhiteSpace(state.ConnectionMessage) ? state.ConnectionMessage
-                : state.Searching ? "Procurando aparelho na rede…" : "Aguardando conexão com o aparelho";
+                : state.Searching ? "Procurando aparelho na rede…" : "Nova tentativa automática em breve.";
             HeroActionText.Text = connected ? powered ? "Desligar" : "Ligar" : state.Searching ? "Buscando…" : "Buscar novamente";
             HeroIcon.Data = connected ? PowerIcon : SearchIcon;
+            SearchProgress.Visibility = searching ? Visibility.Visible : Visibility.Collapsed;
+            SearchProgress.IsIndeterminate = searching;
+            HeroAction.Visibility = searching ? Visibility.Collapsed : Visibility.Visible;
             HeroAction.IsEnabled = connected ? !state.Busy : !state.Searching;
             AutomationProperties.SetName(HeroAction, HeroActionText.Text);
             var message = string.Join(" ", new[] { state.CommandFailure, !connected && !state.Searching ? state.ConnectionMessage : null }
@@ -144,7 +183,8 @@ public partial class ControlWindow : Window
             bool notice = message.Length != 0;
             Notice.Visibility = notice ? Visibility.Visible : Visibility.Collapsed;
             if (notice && NoticeText.Text != message) NoticeText.Text = message;
-            Dial.SetReading(status?.SetTem, powered);
+            Dial.IsEnabled = adjustable;
+            Dial.SetReading(status?.SetTem, powered, status?.Mod);
             LowerButton.IsEnabled = adjustable && status!.SetTem > 16;
             RaiseButton.IsEnabled = adjustable && status!.SetTem < 30;
             foreach (var (mode, button) in _modeButtons)
@@ -176,6 +216,12 @@ public partial class ControlWindow : Window
             await SendAsync(new PanelAction(PanelCommand.Power, status.IsPoweredOn ? 0 : 1));
         else if (!_state.Searching)
             _reconnect();
+    }
+
+    private async void DialRequested(int temperature)
+    {
+        if (_state.Status?.SetTem != temperature)
+            await SendAsync(new PanelAction(PanelCommand.Temperature, temperature));
     }
 
     private async void LowerClick(object sender, RoutedEventArgs e) => await AdjustTemperatureAsync(-1);

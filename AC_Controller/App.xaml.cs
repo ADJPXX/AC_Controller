@@ -49,6 +49,7 @@ public partial class App
         try
         {
             _preferences.Initialize();
+            ApplyNativeTheme(_preferences.Settings.DarkMode);
 
             _iconStream = typeof(App).Assembly.GetManifestResourceStream("AC_Controller.Resources.accontroller.ico")
                           ?? throw new InvalidOperationException("Não foi possível carregar o ícone do aplicativo.");
@@ -222,7 +223,7 @@ public partial class App
 
     private GreeDeviceInfo? ShowDeviceSelection(IReadOnlyList<GreeDeviceInfo> devices)
     {
-        _selectionWindow = new DeviceSelectionWindow(devices);
+        _selectionWindow = new DeviceSelectionWindow(devices, _preferences.Settings.DarkMode);
         if (_panel is { IsVisible: true } owner)
         {
             _selectionWindow.Owner = owner;
@@ -276,7 +277,8 @@ public partial class App
             window = new ControlWindow(
                 action => ReferenceEquals(window, _panel) ? ExecutePanelActionAsync(action) : Task.CompletedTask,
                 () => { if (ReferenceEquals(window, _panel)) RequestReconnect(chooseDevice: true); },
-                () => { if (ReferenceEquals(window, _panel)) RequestReconnect(chooseDevice: false); });
+                () => { if (ReferenceEquals(window, _panel)) RequestReconnect(chooseDevice: false); },
+                _preferences.Settings.DarkMode, ChangeTheme);
             window.Closed += OnPanelClosed;
             _panel = window;
             MainWindow = window;
@@ -286,6 +288,17 @@ public partial class App
         if (!_panel.IsVisible) _panel.Show();
         _panel.Activate();
     }
+
+    private bool ChangeTheme(bool darkMode)
+    {
+        ApplyNativeTheme(darkMode);
+        return _preferences.SetDarkMode(darkMode);
+    }
+
+    // Match the title bars, tray menu and native WPF controls to the panel.
+#pragma warning disable WPF0001
+    private void ApplyNativeTheme(bool darkMode) => ThemeMode = darkMode ? ThemeMode.Dark : ThemeMode.Light;
+#pragma warning restore WPF0001
 
     private void OnPanelClosed(object? sender, EventArgs e)
     {

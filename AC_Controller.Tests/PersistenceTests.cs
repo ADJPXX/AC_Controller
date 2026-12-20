@@ -34,6 +34,22 @@ public sealed class PersistenceTests : IDisposable
         GreeEncryptionVersion.Gcm, index.ToString("D16"));
 
     [Fact]
+    public void ExistingSettingsWithoutThemeDefaultToDarkAndRoundTripBothChoices()
+    {
+        File.WriteAllText(Settings, """{"DeviceMac":"000000000002","StartWithWindows":true}""");
+        var previous = Read();
+        Assert.True(previous.DarkMode);
+        foreach (var darkMode in new[] { false, true })
+        {
+            var updated = previous with { DarkMode = darkMode };
+            Save(updated);
+            using var json = JsonDocument.Parse(File.ReadAllText(Settings));
+            Assert.Equal(darkMode, json.RootElement.GetProperty("DarkMode").GetBoolean());
+            Assert.Equal(updated, Read());
+        }
+    }
+
+    [Fact]
     public async Task ParallelSettingsWritersPublishOnlyWholeSnapshots()
     {
         Save(Preferences(0));
@@ -101,11 +117,12 @@ public sealed class PersistenceTests : IDisposable
     [Fact]
     public void InvalidConfiguredMacAllowsNewSelectionAndPreservesOtherOptions()
     {
-        Save(new Config { DeviceMac = "invalid", StartWithWindows = true, LastKnownIp = "192.0.2.5" });
+        Save(new Config { DeviceMac = "invalid", StartWithWindows = true, DarkMode = false, LastKnownIp = "192.0.2.5" });
         var warnings = new List<Exception>();
         var config = Read(warnings.Add);
         Assert.Null(config.DeviceMac);
         Assert.True(config.StartWithWindows);
+        Assert.False(config.DarkMode);
         Assert.Equal("192.0.2.5", config.LastKnownIp);
         Assert.Single(warnings);
     }

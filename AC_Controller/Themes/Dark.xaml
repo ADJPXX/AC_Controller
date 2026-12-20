@@ -1,0 +1,21 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="Canvas" Color="#0C1516"/>
+    <SolidColorBrush x:Key="Surface" Color="#152123"/>
+    <SolidColorBrush x:Key="Field" Color="#101C1E"/>
+    <SolidColorBrush x:Key="Ink" Color="#F1F7F6"/>
+    <SolidColorBrush x:Key="SecondaryInk" Color="#A6BBBC"/>
+    <SolidColorBrush x:Key="Hairline" Color="#2A3B3D"/>
+    <SolidColorBrush x:Key="Edge" Color="#3B5052"/>
+    <SolidColorBrush x:Key="Accent" Color="#66E5BE"/>
+    <SolidColorBrush x:Key="OnAccent" Color="#082F27"/>
+    <SolidColorBrush x:Key="Tint" Color="#1D3E38"/>
+    <SolidColorBrush x:Key="Hover" Color="#253739"/>
+    <SolidColorBrush x:Key="Pressed" Color="#30484A"/>
+    <SolidColorBrush x:Key="Track" Color="#2D4144"/>
+    <SolidColorBrush x:Key="Tick" Color="#709294"/>
+    <SolidColorBrush x:Key="Cool" Color="#61CFF9"/>
+    <SolidColorBrush x:Key="Warm" Color="#FFAE6A"/>
+    <SolidColorBrush x:Key="Warning" Color="#3F311F"/>
+    <SolidColorBrush x:Key="WarningInk" Color="#FFD397"/>
+</ResourceDictionary>

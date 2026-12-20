@@ -10,8 +10,9 @@ O aplicativo abre o painel de controle ao iniciar e mantém um ícone na área d
 - Seleção de um aparelho, com preferência salva pelo endereço MAC.
 - Pareamento local e reutilização de sessão salva quando ela ainda é válida.
 - Painel redimensionável em português, com controles organizados lado a lado em janelas largas e empilhados com rolagem em janelas estreitas.
+- Temas claro e escuro com seleção salva automaticamente e acesso ao log e ao JSON na aba **Configurações**.
 - Modos Automático, Frio, Seco, Ventilar e Quente.
-- Temperatura configurável de 16 °C a 30 °C.
+- Temperatura ajustável de 16 °C a 30 °C pelos botões ou com um clique ou arraste no arco do painel.
 - Velocidades de ventilação baixa, média-baixa, média, média-alta, alta e Turbo. A velocidade Automática pode aparecer no estado do aparelho, mas não é enviada como ajuste manual.
 - Direção das aletas nas posições 1 a 5 ou oscilação contínua. “Padrão do aparelho” é exibido como estado, não como comando manual.
 - Atualização periódica do estado, reconexão automática e controles rápidos no menu da área de notificação.
@@ -43,6 +44,12 @@ No painel, os comandos de energia, modo, temperatura, ventilação e aletas são
 
 O aplicativo lê o estado aproximadamente a cada três segundos enquanto está conectado. As operações de cada sessão são enfileiradas para evitar que comandos e leituras concorrentes se sobreponham. Após uma falha, ele tenta reconectar com espera crescente: começa em quatro segundos e chega ao limite de quarenta segundos. Uma resposta de rede tem timeout de cinco segundos.
 
+## Aparência e arquivos locais
+
+Use o botão de sol ou lua no cabeçalho para alternar o tema. Em **Configurações → Aparência**, você também pode selecionar **Claro** ou **Escuro**. A mudança é imediata e fica salva em `settings.json`. A opção `DarkMode` vale `true` no modo escuro e `false` no claro. O padrão é escuro, inclusive para configurações antigas sem essa opção.
+
+Em **Configurações → Arquivos locais**, clique em **Abrir** ao lado do log ou do JSON para consultar o arquivo no Bloco de Notas. Essa aba funciona mesmo sem conexão com o aparelho. Se ainda não houver log, o aplicativo cria um arquivo vazio. Para aplicar alterações manuais no JSON, escolha **Sair** no menu da área de notificação e abra o aplicativo novamente.
+
 ## Como funciona
 
 1. **Descoberta** (`GreeDiscoveryService`): envia consultas UDP para os endereços de broadcast IPv4 das interfaces elegíveis, coleta respostas e remove aparelhos duplicados por MAC. Se o endereço IP conhecido não foi localizado pelo broadcast, tenta consultá-lo diretamente.
@@ -59,7 +66,7 @@ Os dados por usuário são gravados em `%LOCALAPPDATA%\AC_Controller`:
 
 | Arquivo | Conteúdo |
 | --- | --- |
-| `settings.json` | Preferências sem segredo, incluindo MAC selecionado, último IP conhecido e opção `StartWithWindows`. |
+| `settings.json` | Preferências sem segredo, incluindo MAC selecionado, último IP conhecido, `StartWithWindows` e `DarkMode`. |
 | `session.dat` | Dados da sessão local, protegidos com DPAPI para o usuário atual do Windows. |
 | `ac-controller.log` | Registro local de eventos e falhas. O log ativo é rotacionado ao atingir 1 MiB, mantendo um arquivo de backup. |
 
@@ -115,6 +122,8 @@ AC_Controller.sln
 AC_Controller/
   App.xaml(.cs)                  Inicialização, bandeja, painel e reconexão
   ControlWindow.xaml(.cs)        Painel de controle responsivo
+  SettingsView.xaml(.cs)         Seleção de tema e acesso aos arquivos locais
+  Themes/                        Paletas dos modos claro e escuro
   DeviceSelectionWindow.xaml/.cs Seletor de aparelho
   Models/                        Configuração, aparelho e estado
   Services/                      Rede, descoberta, protocolo, persistência e logs

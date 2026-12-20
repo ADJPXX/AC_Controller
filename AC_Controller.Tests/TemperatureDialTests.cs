@@ -17,6 +17,27 @@ public sealed class TemperatureDialTests
         Assert.Equal(expected, TemperatureDial.GetProgress(celsius));
     }
 
+    [Theory]
+    [InlineData(49, 152, 16)]
+    [InlineData(130, 11, 23)]
+    [InlineData(211, 152, 30)]
+    [InlineData(130, 105, null)]
+    [InlineData(130, 178, null)]
+    public void PointerTracksTheArcInWideAndScaledLayouts(double x, double y, int? expected)
+    {
+        Assert.Equal(expected, TemperatureDial.TemperatureAt(new Point(x + 50, y), new Size(360, 180), false));
+        Assert.Equal(expected, TemperatureDial.TemperatureAt(new Point(x / 2, y / 2 + 10), new Size(130, 110), false));
+    }
+
+    [Fact]
+    public void DraggingAllowsSomeDriftButCancelsOutsideTheDial()
+    {
+        var size = new Size(260, 180);
+        Assert.Equal(23, TemperatureDial.TemperatureAt(new Point(130, 45), size, true));
+        Assert.Null(TemperatureDial.TemperatureAt(new Point(130, 178), size, true));
+        Assert.Null(TemperatureDial.TemperatureAt(new Point(400, 100), size, true));
+    }
+
     [Fact]
     public async Task AccessibleReadingTracksDisplayedStateAndKeepsOriginalValue()
     {

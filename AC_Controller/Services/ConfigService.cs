@@ -14,6 +14,10 @@ public static class ConfigService
     public static string DataDirectory => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AC_Controller");
 
+    public static string SettingsPath => GetSettingsPath(DataDirectory);
+
+    private static string GetSettingsPath(string directory) => Path.Combine(directory, "settings.json");
+
     public static Config ReadJson() => ReadJson(ex => Trace.TraceWarning("{0}", ex.Message));
 
     public static Config ReadJson(Action<Exception> reportWarning) =>
@@ -23,7 +27,7 @@ public static class ConfigService
     {
         ArgumentNullException.ThrowIfNull(reportWarning);
         Directory.CreateDirectory(directory);
-        var settingsPath = Path.Combine(directory, "settings.json");
+        var settingsPath = GetSettingsPath(directory);
         var settings = ReadTextIfPresent(settingsPath);
         if (settings is not null)
         {
@@ -60,7 +64,7 @@ public static class ConfigService
     {
         ArgumentNullException.ThrowIfNull(config);
         Directory.CreateDirectory(directory);
-        AtomicFile.Write(Path.Combine(directory, "settings.json"), SerializeSettings(config));
+        AtomicFile.Write(GetSettingsPath(directory), SerializeSettings(config));
     }
 
     private static byte[] SerializeSettings(Config config)
@@ -79,7 +83,7 @@ public static class ConfigService
         if (string.IsNullOrWhiteSpace(config.DeviceMac) || GreeDiscoveryService.TryNormalizeMac(config.DeviceMac, out _))
             return config;
         reportWarning(new InvalidDataException("O MAC salvo é inválido. A seleção de aparelho será refeita."));
-        return new Config { StartWithWindows = config.StartWithWindows, LastKnownIp = config.LastKnownIp };
+        return config with { DeviceMac = null };
     }
 
     private static string ReadText(string path)
@@ -115,13 +119,14 @@ public static class ConfigService
         {
             StartWithWindows = root.TryGetProperty("StartWithWindows", out var startup) &&
                                startup.ValueKind == JsonValueKind.True,
+            DarkMode = !root.TryGetProperty("DarkMode", out var darkMode) || darkMode.ValueKind != JsonValueKind.False,
             DeviceMac = TryReadString(root, "DeviceMac"),
             LastKnownIp = TryReadString(root, "LastKnownIp")
         };
         needsScrub = root.EnumerateObject().Any(property => property.Name switch
         {
             "DeviceMac" or "LastKnownIp" => property.Value.ValueKind is not (JsonValueKind.String or JsonValueKind.Null),
-            "StartWithWindows" => property.Value.ValueKind is not (JsonValueKind.True or JsonValueKind.False),
+            "StartWithWindows" or "DarkMode" => property.Value.ValueKind is not (JsonValueKind.True or JsonValueKind.False),
             _ => true
         });
     }

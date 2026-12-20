@@ -72,25 +72,34 @@ internal sealed class TrayPreferences(
         token.ThrowIfCancellationRequested();
         if (Settings.DeviceMac != session.Mac || Settings.LastKnownIp != session.IpAddress.ToString())
         {
-            Settings = new Config
-            {
-                DeviceMac = session.Mac,
-                LastKnownIp = session.IpAddress.ToString(),
-                StartWithWindows = Settings.StartWithWindows
-            };
+            Settings = Settings with { DeviceMac = session.Mac, LastKnownIp = session.IpAddress.ToString() };
             _pendingWrite = true;
         }
-        if (_settingsReadable && _pendingWrite)
+        SavePending();
+    }
+
+    public bool SetDarkMode(bool darkMode)
+    {
+        Settings = Settings with { DarkMode = darkMode };
+        _pendingWrite = true;
+        return SavePending();
+    }
+
+    private bool SavePending()
+    {
+        if (!_settingsReadable) return false;
+        if (!_pendingWrite) return true;
+
+        try
         {
-            try
-            {
-                writeSettings(Settings);
-                _pendingWrite = false;
-            }
-            catch (Exception ex) when (IsLocalDataFailure(ex))
-            {
-                report("Não foi possível salvar as preferências do aparelho", ex);
-            }
+            writeSettings(Settings);
+            _pendingWrite = false;
+            return true;
+        }
+        catch (Exception ex) when (IsLocalDataFailure(ex))
+        {
+            report("Não foi possível salvar as preferências", ex);
+            return false;
         }
     }
 

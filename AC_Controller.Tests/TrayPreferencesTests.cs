@@ -11,6 +11,41 @@ public sealed class TrayPreferencesTests
         new("001122334455", IPAddress.Loopback, 7000, GreeEncryptionVersion.Ecb, "1234567890123456");
 
     [Fact]
+    public async Task ChangingThemeAndDevicePreservesTheOtherPreferences()
+    {
+        var saved = new Config { DeviceMac = "000000000001", LastKnownIp = "192.0.2.1", StartWithWindows = true };
+        var local = new TrayPreferences(() => saved, _ => { }, settings => saved = settings,
+            _ => Task.FromResult<GreeSession?>(null), (_, _) => Task.CompletedTask, (_, ex) => throw ex);
+        local.Initialize();
+
+        var light = saved with { DarkMode = false };
+        Assert.True(local.SetDarkMode(false));
+        Assert.Equal(light, saved);
+        await local.RememberAsync(Device, null, default);
+        Assert.Equal(light with { DeviceMac = Device.Mac, LastKnownIp = Device.IpAddress.ToString() }, saved);
+        Assert.True(local.SetDarkMode(true));
+        Assert.True(saved.DarkMode);
+    }
+
+    [Fact]
+    public async Task FailedThemeWriteKeepsTheChangeAndRetriesEvenForTheSameDevice()
+    {
+        var saved = new Config { DeviceMac = Device.Mac, LastKnownIp = Device.IpAddress.ToString() };
+        var errors = new List<Exception>();
+        var local = new TrayPreferences(() => saved, _ => { },
+            settings => { if (errors.Count == 0) throw new IOException(); saved = settings; },
+            _ => Task.FromResult<GreeSession?>(null), (_, _) => Task.CompletedTask, (_, ex) => errors.Add(ex));
+        local.Initialize();
+
+        Assert.False(local.SetDarkMode(false));
+        Assert.IsType<IOException>(Assert.Single(errors));
+        Assert.True(saved.DarkMode);
+        Assert.Equal(saved with { DarkMode = false }, local.Settings);
+        await local.RememberAsync(Device, Device, default);
+        Assert.Equal(local.Settings, saved);
+    }
+
+    [Fact]
     public async Task UnreadableSettingsArePreservedWithoutChangingStartupRegistration()
     {
         var errors = new List<Exception>();
@@ -20,8 +55,10 @@ public sealed class TrayPreferencesTests
             _ => writes++, _ => Task.FromResult<GreeSession?>(null), (_, _) => Task.CompletedTask,
             (_, ex) => errors.Add(ex));
         local.Initialize();
+        Assert.False(local.SetDarkMode(false));
         await local.RememberAsync(Device, null, default);
         Assert.Equal(0, writes);
+        Assert.False(local.Settings.DarkMode);
         Assert.Equal(0, registryCalls);
         Assert.Equal(Device.Mac, local.Settings.DeviceMac);
         Assert.IsType<JsonException>(Assert.Single(errors));
