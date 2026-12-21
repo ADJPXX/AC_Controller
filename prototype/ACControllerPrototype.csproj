@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ApplicationIcon>..\AC_Controller\Resources\accontroller.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="..\AC_Controller\Resources\accontroller.ico" Link="Resources\accontroller.ico" />
+    <Content Include="..\AC_Controller\Resources\accontroller.ico" Link="Resources\accontroller.ico" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
