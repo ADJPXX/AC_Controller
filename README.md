@@ -19,9 +19,10 @@ O aplicativo abre o painel de controle ao iniciar e mantém um ícone na área d
 
 O aplicativo controla um aparelho selecionado por vez. Os ajustes dependem dos recursos e do firmware do aparelho.
 
-## Requisitos de rede
+## Requisitos
 
-- Windows e .NET 10 SDK para compilar e executar pelo código-fonte.
+- Para executar o `AC_Controller.exe` da release, instale o [.NET Desktop Runtime 10 para Windows x64](https://dotnet.microsoft.com/pt-br/download/dotnet/10.0).
+- Para compilar e executar pelo código-fonte, use o SDK do .NET 10 no Windows.
 - O computador e o aparelho devem estar na mesma rede IPv4 alcançável.
 - Tráfego UDP local de entrada e saída na porta `7000` precisa ser permitido.
 - Internet não é necessária para localizar ou controlar o aparelho.
@@ -96,10 +97,10 @@ A suíte automatizada usa xUnit e NSubstitute e inclui testes de interface WPF, 
 
 ## Publicar para Windows x64
 
-Para publicar um executável autocontido em arquivo único:
+O projeto gera um único `AC_Controller.exe` que carrega as DLLs do WPF pelo .NET Desktop Runtime instalado. Assim, a limpeza de `%TEMP%` durante a inicialização não remove as DLLs necessárias para abrir o painel.
 
 ~~~powershell
-dotnet publish .\AC_Controller\AC_Controller.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:PublishTrimmed=false -o .\publish
+dotnet publish ./AC_Controller/AC_Controller.csproj -c Release -o publish
 ~~~
 
 O workflow manual do GitHub Actions (`workflow_dispatch`) restaura os pacotes, executa a suíte, publica para Windows x64 e cria uma GitHub Release com `AC_Controller.exe`.

@@ -15,6 +15,13 @@
         <ApplicationIcon>Resources\accontroller.ico</ApplicationIcon>
     </PropertyGroup>
 
+    <PropertyGroup>
+        <PublishRuntimeIdentifier>win-x64</PublishRuntimeIdentifier>
+        <PublishSingleFile>true</PublishSingleFile>
+        <PublishSelfContained>false</PublishSelfContained>
+        <IncludeNativeLibrariesForSelfExtract>false</IncludeNativeLibrariesForSelfExtract>
+    </PropertyGroup>
+
     <ItemGroup>
         <InternalsVisibleTo Include="AC_Controller.Tests" />
         <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
