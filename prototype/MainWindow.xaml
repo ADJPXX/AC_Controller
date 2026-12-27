@@ -1,0 +1,230 @@
+<Window
+    x:Class="AC_Controller.Prototype.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="AC Controller"
+    Width="1440"
+    Height="920"
+    MinWidth="1100"
+    MinHeight="720"
+    WindowStartupLocation="CenterScreen"
+    Background="{DynamicResource AppBgBrush}"
+    Closing="Window_Closing">
+    <Window.Resources>
+        <SolidColorBrush x:Key="AppBgBrush" Color="#F4F7FB" />
+        <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="TextBrush" Color="#172A43" />
+        <SolidColorBrush x:Key="MutedBrush" Color="#718096" />
+        <SolidColorBrush x:Key="LineBrush" Color="#E5EAF1" />
+        <SolidColorBrush x:Key="AccentBrush" Color="#2868F6" />
+        <SolidColorBrush x:Key="AccentSoftBrush" Color="#EDF4FF" />
+        <SolidColorBrush x:Key="GreenBrush" Color="#198754" />
+        <SolidColorBrush x:Key="GreenSoftBrush" Color="#EAF7EF" />
+        <SolidColorBrush x:Key="RedBrush" Color="#C83D4B" />
+        <SolidColorBrush x:Key="RedSoftBrush" Color="#FCEDEF" />
+        <SolidColorBrush x:Key="AmberBrush" Color="#986100" />
+        <SolidColorBrush x:Key="AmberSoftBrush" Color="#FFF5DE" />
+
+        <Style x:Key="NavButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="FontFamily" Value="Segoe UI" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Padding" Value="16,12" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="9">
+                            <ContentPresenter Margin="2,0" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Surface" Property="Opacity" Value="0.8" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontFamily" Value="Segoe UI" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="18,11" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="9">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="4,0" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surface" Property="Opacity" Value="0.88" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Surface" Property="Opacity" Value="0.72" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Surface" Property="Opacity" Value="0.42" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SecondaryButton" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="FontFamily" Value="Segoe UI" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="16,10" />
+            <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Surface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="4,0" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Surface" Property="Opacity" Value="0.78" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Surface" Property="Opacity" Value="0.42" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SwitchStyle" TargetType="CheckBox">
+            <Setter Property="Width" Value="46" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Grid Width="46" Height="26">
+                            <Border x:Name="Track" Background="{DynamicResource LineBrush}" CornerRadius="13" />
+                            <Ellipse x:Name="Thumb" Width="20" Height="20" Fill="White" HorizontalAlignment="Left" Margin="3" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentBrush}" />
+                                <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="248" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,1,0">
+            <Grid Margin="20,22,18,18">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="24" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="38" Height="38" Background="{DynamicResource AccentSoftBrush}" CornerRadius="11" Margin="0,0,11,0">
+                        <TextBlock Text="AC" FontFamily="Segoe UI" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="AC Controller" FontFamily="Segoe UI" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" />
+                        <TextBlock Text="Controle local" FontFamily="Segoe UI" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
+                    </StackPanel>
+                </StackPanel>
+
+                <Border Grid.Row="1" Height="1" Background="{DynamicResource LineBrush}" VerticalAlignment="Center" />
+
+                <StackPanel Grid.Row="2">
+                    <TextBlock Text="APARELHO" FontFamily="Segoe UI" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}" Margin="12,0,0,9" />
+                    <Button x:Name="OverviewNav" Style="{StaticResource NavButton}" Content="Visão geral" Click="Overview_Click" Margin="0,0,0,4" />
+                    <Button x:Name="SchedulesNav" Style="{StaticResource NavButton}" Content="Agendamentos" Click="Schedules_Click" Margin="0,0,0,4" />
+                    <Button x:Name="HistoryNav" Style="{StaticResource NavButton}" Content="Histórico" Click="History_Click" Margin="0,0,0,4" />
+                    <Button x:Name="DevicesNav" Style="{StaticResource NavButton}" Content="Dispositivos" Click="Devices_Click" Margin="0,0,0,4" />
+                    <Button x:Name="SettingsNav" Style="{StaticResource NavButton}" Content="Configurações" Click="Settings_Click" />
+                </StackPanel>
+
+                <Border Grid.Row="4" Background="{DynamicResource AccentSoftBrush}" CornerRadius="12" Padding="14,13">
+                    <StackPanel>
+                        <TextBlock Text="APARELHO ATUAL" FontFamily="Segoe UI" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}" />
+                        <TextBlock x:Name="SidebarDeviceName" Text="Sala de estar" FontFamily="Segoe UI" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Margin="0,7,0,0" />
+                        <TextBlock x:Name="SidebarDeviceDetail" Text="Gree · 192.168.1.35" FontFamily="Segoe UI" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="78" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
+                <Grid Margin="32,0,30,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="PageTitle" Text="Visão geral" FontFamily="Segoe UI" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" />
+                        <TextBlock x:Name="HeaderSubtitle" Text="Sala de estar · Gree" FontFamily="Segoe UI" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border x:Name="ConnectionBadge" Background="{DynamicResource GreenSoftBrush}" CornerRadius="15" Padding="11,7" Margin="0,0,12,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Ellipse x:Name="ConnectionDot" Width="7" Height="7" Fill="{DynamicResource GreenBrush}" Margin="0,0,7,0" />
+                                <TextBlock x:Name="ConnectionStatusText" Text="Conectado" FontFamily="Segoe UI" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource GreenBrush}" />
+                            </StackPanel>
+                        </Border>
+                        <Button Style="{StaticResource SecondaryButton}" Content="Prévia da bandeja" Click="TrayPreview_Click" Margin="0,0,9,0" Padding="13,9" />
+                        <Button Style="{StaticResource SecondaryButton}" Content="Minimizar para bandeja" Click="HideToTray_Click" Padding="13,9" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="1">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ContentControl x:Name="PageHost" Margin="32,27,32,34" />
+                </ScrollViewer>
+                <Border x:Name="ToastPanel" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,24" Padding="16,12" Background="{DynamicResource GreenBrush}" CornerRadius="10" Visibility="Collapsed" IsHitTestVisible="False">
+                    <TextBlock x:Name="ToastText" Text="Ação concluída" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold" Foreground="White" />
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>
