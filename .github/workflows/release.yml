@@ -4,37 +4,74 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 30
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
 
     steps:
-
       - name: Clonar repositório
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - name: Instalar .NET
-        uses: actions/setup-dotnet@v4
+      - name: Instalar .NET 10
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
 
       - name: Restaurar pacotes
-        run: dotnet restore
+        run: dotnet restore ./AC_Controller.sln
 
-      - name: Testar solução
-        run: dotnet test ./AC_Controller.sln -c Release --no-restore
+      - name: Executar testes
+        run: dotnet test ./AC_Controller.sln -c Release --no-restore -- RunConfiguration.TreatNoTestsAsError=true
 
-      - name: Publicar projeto
+      - name: Publicar para Windows x64
         run: dotnet publish ./AC_Controller/AC_Controller.csproj -c Release -o publish
 
-      - name: Criar Release
-        uses: softprops/action-gh-release@v2
+      - name: Conferir o executável único
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem ./publish -File -Recurse | Where-Object Extension -ne '.pdb')
+          if ($files.Count -ne 1 -or $files[0].Name -cne 'AC_Controller.exe' -or $files[0].Length -eq 0) {
+            throw "A publicação deve conter apenas AC_Controller.exe não vazio, além de símbolos opcionais."
+          }
+
+      - name: Enviar arquivos para a publicação
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ github.run_attempt }}
+          path: publish/AC_Controller.exe
+          if-no-files-found: error
+          retention-days: 3
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      - name: Baixar arquivos da compilação
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          digest-mismatch: error
+          path: publish
+
+      - name: Criar release
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           tag_name: build-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
           name: Build ${{ github.run_number }}
           body: Requer o [.NET Desktop Runtime 10 para Windows x64](https://dotnet.microsoft.com/pt-br/download/dotnet/10.0).
           generate_release_notes: true
-          files: |
-            publish/AC_Controller.exe
+          fail_on_unmatched_files: true
+          files: publish/AC_Controller.exe
