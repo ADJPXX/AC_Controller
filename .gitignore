@@ -494,3 +494,11 @@ fabric.properties
 /.build-nuget/
 /.build-nuget-http/
 /.build-nuget-plugins/
+
+# Local files
+.idea/
+*.iml
+.env
+.env.*
+!.env.example
+!.env.sample
